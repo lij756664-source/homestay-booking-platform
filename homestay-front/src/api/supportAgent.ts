@@ -24,18 +24,12 @@ export interface AgentChatResponse {
 
 export function chatWithAgent(req: AgentChatRequest): Promise<AgentChatResponse> {
   return request
-    .post<{ success: boolean; code: number; message: string; data: AgentChatResponse }>(
-      "/api/support/agent/chat",
-      req
-    )
-    .then((response) => response.data.data);
+    .post<AgentChatResponse>("/api/support/agent/chat", req)
+    .then((response) => response.data);
 }
 
 export function confirmAgentAction(pending: AgentPendingAction): Promise<AgentChatResponse> {
   return request
-    .post<{ success: boolean; code: number; message: string; data: AgentChatResponse }>(
-      "/api/support/agent/confirm",
-      pending
-    )
-    .then((response) => response.data.data);
+    .post<AgentChatResponse>("/api/support/agent/confirm", pending)
+    .then((response) => response.data);
 }

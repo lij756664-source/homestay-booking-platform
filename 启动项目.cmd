@@ -14,6 +14,12 @@ if not exist ".env" (
   pause
   exit /b 1
 )
+set "AGENT_LLM_ENABLED=true"
+findstr /B /R /C:"AGENT_LLM_APIKEY=." ".env" >nul
+if errorlevel 1 (
+  echo AI support requires AGENT_LLM_APIKEY in .env.
+  echo Add your model API key locally and run this script again to use AI support.
+)
 echo Starting Homestay Booking Platform...
 "%DOCKER%" compose -f docker-compose.prod.yml up -d --build
 if errorlevel 1 (

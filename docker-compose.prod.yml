@@ -88,6 +88,7 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       ELASTICSEARCH_ENABLED: ${ELASTICSEARCH_ENABLED:-false}
+      AGENT_LLM_ENABLED: ${AGENT_LLM_ENABLED:-false}
       # 堆固定，避免容器内 JVM 按宿主机内存瞎猜；RSS 约 700-800MB
       JAVA_TOOL_OPTIONS: "-Xms256m -Xmx512m -XX:+ExitOnOutOfMemoryError"
     env_file:
