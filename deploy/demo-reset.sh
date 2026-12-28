@@ -88,11 +88,23 @@ done < "$ADMINS_FILE"
 
 log "5/6 清空缓存与消息队列"
 "${COMPOSE[@]}" exec -T -e REDISCLI_AUTH="$REDIS_PASS" redis redis-cli FLUSHALL >/dev/null
-# 旧订单的超时/通知消息指向已删除的数据，直接清掉
-"${COMPOSE[@]}" exec -T rabbitmq rabbitmqctl list_queues -q name 2>/dev/null | tr -d '\r' | while read -r queue; do
-  [ -n "$queue" ] && [ "$queue" != "name" ] || continue
-  "${COMPOSE[@]}" exec -T rabbitmq rabbitmqctl purge_queue -q "$queue" >/dev/null </dev/null || true
+# 后端已停止。删除本项目的主题及重试主题，防止旧消息命中新演示数据。
+kafka_topics() {
+  "${COMPOSE[@]}" exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:29092 "$@"
+}
+APP_TOPICS='homestay\.(order\.timeout|coupon\.batch|notification\.push)(-.*)?'
+kafka_topics --delete --if-exists --topic "$APP_TOPICS"
+for (( attempt=0; attempt<20; attempt++ )); do
+  topics="$(kafka_topics --list)"
+  if ! grep -qE "^$APP_TOPICS$" <<< "$topics"; then
+    break
+  fi
+  sleep 1
 done
+if grep -qE "^$APP_TOPICS$" <<< "$topics"; then
+  log "Kafka 主题未清理完成，后端保持停止"
+  exit 1
+fi
 
 log "6/6 启动后端"
 "${COMPOSE[@]}" start backend

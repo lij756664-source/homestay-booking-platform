@@ -358,7 +358,7 @@ public class OrderLifecycleServiceImpl implements OrderLifecycleService {
         Runnable sendTask = () -> {
             try {
                 OrderTimeoutMessage msg = new OrderTimeoutMessage(orderId, expectedStatus, LocalDateTime.now().plusSeconds(delayMillis / 1000));
-                producer.sendDelayMessage(msg, delayMillis);
+                producer.sendDelayMessage(msg);
             } catch (Exception e) {
                 log.error("发送超时延迟消息失败: orderId={}, status={}, error={}", orderId, expectedStatus, e.getMessage());
             }
