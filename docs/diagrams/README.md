@@ -22,7 +22,7 @@
 | 退款与争议 | [HTML](refund-dispute.html) | [PNG](refund-dispute.png) |
 | 下单事务时序 | [HTML](booking-sequence.html) | [PNG](booking-sequence.png) |
 | 支付宝支付时序 | [HTML](payment-sequence.html) | [PNG](payment-sequence.png) |
-| MQ 订单超时 | [HTML](mq-order-timeout.html) | [PNG](mq-order-timeout.png) |
+| MQ 订单超时（RabbitMQ 历史图，当前见 [Kafka](../KAFKA.md)） | [HTML](mq-order-timeout.html) | [PNG](mq-order-timeout.png) |
 | MQ 批量发券 | [HTML](mq-coupon-batch.html) | [PNG](mq-coupon-batch.png) |
 | MQ 通知推送 | [HTML](mq-notification.html) | [PNG](mq-notification.png) |
 | AI 客服编排与确认 | [HTML](agent-workflow.html) | [PNG](agent-workflow.png) |

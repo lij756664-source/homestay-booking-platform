@@ -25,7 +25,7 @@
 | MySQL | 8.0+ | ✅ | 主数据库，Flyway 自动建表 |
 | Redis | 6.0+ | ✅ | 缓存 + 分布式锁 |
 | Elasticsearch + IK | 8.5.0（当前镜像） | 按需 | 默认关闭，搜索走 JPA；开启后需带 IK 插件的 ES 在线 |
-| RabbitMQ | 3.13（management） | 按需 | 演示订单超时、批量发券与通知 MQ 场景 |
+| Kafka | 3.9.1 | 按需 | 演示订单超时、批量发券与通知 MQ 场景 |
 
 ### 前置条件检查
 
@@ -56,7 +56,7 @@ mysql --version
 redis-server --version
 # 预期输出包含: v=6.0 或更高
 
-# Docker（ES / RabbitMQ 使用）
+# Docker（ES / Kafka 使用）
 docker --version
 docker compose version
 ```
@@ -109,11 +109,11 @@ docker compose up -d elasticsearch
 curl -fs http://localhost:9200
 # 预期返回版本 8.5.0 的 JSON
 
-# 演示 MQ 场景时启动 RabbitMQ
-docker compose up -d rabbitmq
+# 演示 MQ 场景时启动 Kafka
+docker compose up -d kafka
 ```
 
-> 日常开发可跳过 ES。共享默认配置 `application.yml` 将 `elasticsearch.enabled` 设为 `false`，并联动关闭 ES Repository 与 ES 健康检查，搜索走 JPA。启用 ES 时，先启动带 IK 插件的服务，再用 `ELASTICSEARCH_ENABLED=true` 启动后端。RabbitMQ 管理台为 `http://localhost:15672`，账号以 `.env` 配置为准。
+> 日常开发可跳过 ES。共享默认配置 `application.yml` 将 `elasticsearch.enabled` 设为 `false`，并联动关闭 ES Repository 与 ES 健康检查，搜索走 JPA。启用 ES 时，先启动带 IK 插件的服务，再用 `ELASTICSEARCH_ENABLED=true` 启动后端。Kafka 本机连接地址为 `localhost:9092`，容器内地址为 `kafka:29092`。详见 [Kafka 配置和切换](KAFKA.md)。
 
 ### 步骤 5：配置后端
 
@@ -240,7 +240,7 @@ tools/database/.venv/bin/python tools/database/import_data.py admin --username a
 以下命令在项目根目录执行。先填写 `.env`；首次启用 ES 时还需按步骤 4 构建 IK 镜像。
 
 ```bash
-# 默认启动 MySQL、Redis、RabbitMQ、后端和两个前端；不启动 ES 与监控
+# 默认启动 MySQL、Redis、Kafka、后端和两个前端；不启动 ES 与监控
 docker compose up -d --build
 
 # 需要 ES 时，先启动并检查健康状态
@@ -314,7 +314,7 @@ STEP 3: 确保 Redis 运行
   RUN: redis-cli ping 2>/dev/null || (redis-server --daemonize yes && sleep 2 && redis-cli ping)
   VERIFY: redis-cli ping → PONG
 
-STEP 4: Elasticsearch 与 RabbitMQ（均按需）
+STEP 4: Elasticsearch 与 Kafka（均按需）
   RUN: cp -n .env.example .env
   EDIT: .env → 实际本地环境配置；已有文件不要覆盖
   IF 需要 ES 搜索:
@@ -322,7 +322,7 @@ STEP 4: Elasticsearch 与 RabbitMQ（均按需）
     RUN: docker compose up -d elasticsearch
     VERIFY: curl -fs http://localhost:9200 → 版本 8.5.0 的 JSON
   IF 演示 MQ 场景:
-    RUN: docker compose up -d rabbitmq
+RUN: docker compose up -d kafka
 
 STEP 5: 配置后端
   RUN: cd homestay-backend && cp -n src/main/resources/application.example.properties src/main/resources/application-local.properties
@@ -408,7 +408,7 @@ Required infrastructure:
 | MySQL | 8.0+ | ✅ | Primary database, Flyway auto-creates tables |
 | Redis | 6.0+ | ✅ | Cache + distributed locks |
 | Elasticsearch + IK | 8.5.0 (current image) | As needed | Disabled by default with JPA search; enable only when ES with IK is online |
-| RabbitMQ | 3.13 (management) | As needed | Demonstrates timeout, batch coupon, and notification messaging |
+| Kafka | 3.9.1 | As needed | Demonstrates timeout, batch coupon, and notification messaging |
 
 ### Prerequisites
 
@@ -419,7 +419,7 @@ node -v          # 20 (matches CI)
 npm -v           # 9+
 mysql --version  # 8.0+
 redis-server --version  # 6.0+
-docker --version        # for ES / RabbitMQ
+docker --version        # for ES / Kafka
 docker compose version
 ```
 
@@ -459,10 +459,10 @@ docker compose up -d elasticsearch
 curl -fs http://localhost:9200
 
 # For the three messaging demos
-docker compose up -d rabbitmq
+docker compose up -d kafka
 ```
 
-> Skip ES for daily development. The tracked `application.yml` defaults `elasticsearch.enabled` to `false` and disables ES repositories and ES health checks with it, so search uses JPA. To enable ES, start the service with IK first, then launch the backend with `ELASTICSEARCH_ENABLED=true`. RabbitMQ management is at `http://localhost:15672`, using the credentials in `.env`.
+> Skip ES for daily development. The tracked `application.yml` defaults `elasticsearch.enabled` to `false` and disables ES repositories and ES health checks with it, so search uses JPA. To enable ES, start the service with IK first, then launch the backend with `ELASTICSEARCH_ENABLED=true`. Use `localhost:9092` for Kafka from the host and `kafka:29092` within Compose.
 
 ### Step 5: Configure Backend
 
@@ -566,7 +566,7 @@ See [development data instructions](DATABASE.md#开发数据按需导入) for co
 Run these commands at the project root after filling `.env`. Build the IK image in step 4 before using ES for the first time.
 
 ```bash
-# Default: MySQL, Redis, RabbitMQ, backend, and both frontends; no ES or monitoring
+# Default: MySQL, Redis, Kafka, backend, and both frontends; no ES or monitoring
 docker compose up -d --build
 
 # Start ES and verify that it is ready before enabling the backend feature

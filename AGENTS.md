@@ -1,7 +1,7 @@
 # homestay3
 
 民宿预订系统（学习 + 面试项目）：C 端用户 + 管理后台 + Spring Boot 后端 + Obsidian 文档仓库。
-亮点：RabbitMQ 三场景 —— 订单超时延迟队列(DLX)、批量发券消息驱动、通知推送可靠投递（重试队列 + 轮询/降级兜底）。
+亮点：Kafka 三场景 —— 订单超时检查、批量发券、通知推送。订单保留定时扫描，发券和推送使用重试主题及死信主题。
 
 ## 适用范围与事实来源
 
@@ -12,7 +12,7 @@
 
 ## 常用命令
 
-- 本地依赖：MySQL（3306/homestay_db）+ Redis；RabbitMQ 按需 `docker compose up -d rabbitmq`；ES 按需 `docker compose up -d elasticsearch`，后端设 `ELASTICSEARCH_ENABLED=true`
+- 本地依赖：MySQL（3306/homestay_db）+ Redis；Kafka 按需 `docker compose up -d kafka`；ES 按需 `docker compose up -d elasticsearch`，后端设 `ELASTICSEARCH_ENABLED=true`
 - 全套容器：`docker compose up -d --build` 默认不启动 ES 与监控；ES 使用 `search` profile 并设置 `ELASTICSEARCH_ENABLED=true`，监控使用 `monitoring` profile
 - 后端：`cd homestay-backend && mvn spring-boot:run`（8081）｜ `mvn test`（H2 内存库，见红线）
 - 前端：`cd homestay-front && npm run dev`（5173）｜ `cd homestay-admin && npm run dev`（5174）｜ `npm run build`（vue-tsc 类型检查 + vite build）
@@ -29,9 +29,9 @@
 
 - homestay-front/ — C 端用户（Vue3 + TS + Element Plus + Vite + Pinia），5173
 - homestay-admin/ — 管理后台（同栈），5174
-- homestay-backend/ — 后端 API（Spring Boot 3.2.12 + Java 17 + JPA + Flyway + Security/JWT + Redis + ES + RabbitMQ），8081
+- homestay-backend/ — 后端 API（Spring Boot 3.2.12 + Java 17 + JPA + Flyway + Security/JWT + Redis + ES + Kafka），8081
 - obsidian-vault/ — 项目文档（Obsidian 管理，git 同步 md 文档）
-- 依赖：MySQL(3306, Flyway 管表结构) ｜ ES(9200, 需 IK 插件, 默认关闭并走 JPA 搜索；开启时需在线) ｜ Redis(缓存) ｜ RabbitMQ(homestay-rabbitmq, homestay/homestay123, 管理台 15672)
+- 依赖：MySQL(3306, Flyway 管表结构) ｜ ES(9200, 需 IK 插件, 默认关闭并走 JPA 搜索；开启时需在线) ｜ Redis(缓存) ｜ Kafka(本机 9092，容器内 kafka:29092)
 - 端口：8080 常被本机 Dify 占用，后端固定 8081
 
 ## AI 客服 Agent 模块（三层架构）

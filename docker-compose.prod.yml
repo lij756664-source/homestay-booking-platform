@@ -3,7 +3,7 @@
 # 用法：cp .env.prod.example .env（填真实值）→ ./deploy/deploy.sh
 # 访问：用户端 http://<服务器IP>:${SITE_PORT}，管理端 http://<服务器IP>:${ADMIN_PORT}
 # 与 docker-compose.yml 的区别：
-#   1. MySQL/Redis/RabbitMQ 不发布端口，仅容器网络内可访问
+#   1. MySQL/Redis/Kafka 仅容器网络内可访问
 #   2. 只发布用户端与管理端两个端口；/api、/uploads、/ws 由前端镜像内 Nginx 反代到 backend
 #   3. 所有服务限制内存、带 restart 策略、日志轮转
 # 服务器建议：2 vCPU / 4 GB；ES 与监控默认不启动（profile 见 docker-compose.yml）
@@ -62,23 +62,33 @@ services:
     mem_limit: 192m
     logging: *default-logging
 
-  rabbitmq:
-    image: rabbitmq:3.13-management
+  kafka:
+    image: apache/kafka:3.9.1
     restart: unless-stopped
     environment:
-      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
-      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+      KAFKA_LISTENERS: INTERNAL://:29092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
     volumes:
-      - rabbitmq-data:/var/lib/rabbitmq
-      # 内存告警阈值（新版不再接受环境变量写法）
-      - ./deploy/rabbitmq.conf:/etc/rabbitmq/conf.d/90-homestay.conf:ro
+      - kafka-data:/var/lib/kafka/data
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:29092", "--list"]
       interval: 15s
       timeout: 10s
       retries: 6
-      start_period: 40s
-    mem_limit: 512m
+      start_period: 30s
+    mem_limit: 768m
     logging: *default-logging
 
   # ---------- 应用 ----------
@@ -100,7 +110,7 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      rabbitmq:
+      kafka:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8081/actuator/health >/dev/null || exit 1"]
@@ -122,7 +132,8 @@ services:
     ports:
       - "${SITE_PORT:-80}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     mem_limit: 64m
     logging: *default-logging
 
@@ -132,11 +143,12 @@ services:
     ports:
       - "${ADMIN_PORT:-8089}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     mem_limit: 64m
     logging: *default-logging
 
 volumes:
   mysql-data:
   redis-data:
-  rabbitmq-data:
+  kafka-data:

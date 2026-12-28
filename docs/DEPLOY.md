@@ -21,12 +21,12 @@
 购买时注意：
 
 - **系统选 Ubuntu 22.04/24.04**，不要选 CentOS 7（已停止维护）。
-- 1C1G / 2C2G 不够：MySQL、JVM、RabbitMQ 空载就要 1.5–2 GB，构建镜像时容易内存不足。
+- MySQL、后端 JVM、Kafka 和镜像构建都需要内存。低配置机器上建议分开构建和运行。
 - **安全组**（云厂商控制台里配置）放行：
   - `22/TCP`：SSH，建议只允许你自己的 IP；
   - `80/TCP`：用户端；
   - `8089/TCP`：管理端，**建议只允许你自己的 IP**，面试演示时再临时放开。
-- 其余端口全部关闭。数据库、Redis、RabbitMQ 只在容器网络内可见，不需要放行。
+- 其余端口全部关闭。数据库、Redis、Kafka 通过容器网络访问。已有部署见 [Kafka 切换说明](KAFKA.md)。
 
 ## 2. 初始化服务器
 
@@ -84,7 +84,7 @@ cd homestay3
 
 # 生成密钥与密码
 openssl rand -base64 48   # JWT_SECRET
-openssl rand -base64 24   # DB_PASSWORD / DB_ROOT_PASSWORD / REDIS_PASSWORD / RABBITMQ_PASSWORD
+openssl rand -base64 24   # DB_PASSWORD / DB_ROOT_PASSWORD / REDIS_PASSWORD
 
 cp .env.prod.example .env
 chmod 600 .env

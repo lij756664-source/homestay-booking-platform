@@ -47,7 +47,7 @@
 ## 核心亮点
 
 - **订单与支付协作**：支付宝沙箱页面支付与扫码支付，结合异步回调、状态查询、订单超时处理和退款流程，串联预订到售后的业务状态。
-- **RabbitMQ 三个业务场景**：订单超时使用 TTL + 死信队列（DLX）；批量发券记录任务与明细；通知持久化后通过 MQ 消费并推送。各场景分别处理消费重试、定时扫描或 HTTP 读取兜底。
+- **Kafka 三个业务场景**：订单超时消息按到期时间处理；批量发券记录任务与明细；通知持久化后通过 Kafka 消费并推送。发券和推送使用重试主题与死信主题。
 - **有权限边界的 AI 客服 Agent**：只读咨询通过工具白名单编排；退款申请、取消订单和争议申请先起草，再经用户确认提交，并校验订单归属。管理员裁决建议仅生成草稿。
 - **动态计价与营销**：周末、节假日、连住和提前预订规则参与计价，支持多级作用域与执行优先级；结合优惠券领取、核销、批量发放和订单价格快照。
 - **搜索与个性化推荐**：Elasticsearch 支持关键词、条件与地理位置检索；推荐结合订单、收藏和浏览行为构建画像，提供热门、个性化、位置和相似房源策略。
@@ -65,7 +65,7 @@
 |---|---|
 | 订单与支付 | [订单生命周期](docs/diagrams/order-lifecycle.png) · [下单事务时序](docs/diagrams/booking-sequence.png) · [支付回调](docs/diagrams/payment-sequence.png) |
 | 并发与一致性 | [日期锁与事务边界](docs/diagrams/booking-concurrency.png) · [交易一致性与补偿](docs/diagrams/transaction-consistency.png) |
-| RabbitMQ | [订单超时](docs/diagrams/mq-order-timeout.png) · [批量发券](docs/diagrams/mq-coupon-batch.png) · [通知推送](docs/diagrams/mq-notification.png) |
+| Kafka | [订单超时、批量发券与通知推送](docs/KAFKA.md) |
 | AI 客服 | [编排与用户确认](docs/diagrams/agent-workflow.png) · [权限与确认边界](docs/diagrams/agent-control-boundaries.png) |
 | 定价与推荐 | [统一计价](docs/diagrams/pricing-flow.png) · [定价规则](docs/diagrams/pricing-rules.png) · [搜索与推荐](docs/diagrams/search-recommendation.png) |
 | 数据模型 | [预订与支付实体](docs/diagrams/er-booking.png) · [优惠券实体](docs/diagrams/er-coupons.png) |
@@ -90,7 +90,7 @@
 |---|---|
 | 两个前端 | Vue 3、TypeScript、Vite、Vue Router、Pinia、Element Plus、Axios、ECharts |
 | 后端 | Java 17、Spring Boot 3.2.12、Spring Security / JWT、Spring Data JPA、MapStruct |
-| 数据与消息 | MySQL 8、Redis / Redisson、Elasticsearch / IK、RabbitMQ、Flyway |
+| 数据与消息 | MySQL 8、Redis / Redisson、Elasticsearch / IK、Kafka、Flyway |
 | 外部集成 | 支付宝沙箱、高德地图、OpenAI 兼容 LLM 接口、SMTP、WebSocket / STOMP |
 | 工程与监控 | Maven、npm、Docker Compose、GitHub Actions、Actuator、Micrometer、Prometheus、Grafana |
 
@@ -132,7 +132,7 @@ cd homestay3
 
 ### 本地开发
 
-以下为本地开发方式。先准备 Java 17、Maven、Node.js 20、MySQL 8、Redis，以及安装 IK 插件的 Elasticsearch；演示三个 MQ 场景时同时启动 RabbitMQ。基础设施准备和完整配置见[安装教程](docs/INSTALL.md)。
+以下为本地开发方式。先准备 Java 17、Maven、Node.js 20、MySQL 8 和 Redis。演示消息场景时启动 Kafka，需要 Elasticsearch 搜索时启动带 IK 插件的 Elasticsearch。基础设施准备和完整配置见[安装教程](docs/INSTALL.md)。
 
 > ES 默认关闭，后端可直接启动并使用 JPA 搜索。需要 ES 时，先启动带 IK 的 ES，再设置 `ELASTICSEARCH_ENABLED=true` 并重启后端；重新开启后由管理员调用 `POST /api/admin/search/index/rebuild` 重建索引。Compose 的 `search` / `monitoring` profiles 分别控制 ES / 监控按需启动。Docker 部署端口另见[应用部署图](docs/diagrams/deployment-apps.png)。
 

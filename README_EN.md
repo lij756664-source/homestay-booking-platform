@@ -47,7 +47,7 @@ Taken from the demo stack started by `./deploy/demo.sh`, using the sanitized dem
 ## Highlights
 
 - **Orders and payments**: Alipay sandbox page and QR payments, asynchronous callbacks, status queries, timeout handling, and refund flows coordinate booking and after-sales states.
-- **Three RabbitMQ scenarios**: Order timeouts use TTL and dead-letter queues (DLX); batch coupons track tasks and items; persisted notifications are consumed and pushed. Each scenario has its own retry, scheduled scan, or HTTP retrieval path.
+- **Three Kafka scenarios**: Order timeout messages carry an expiry time, batch coupon jobs track task items, and persisted notifications are consumed and pushed. Coupon and notification failures use retry and dead-letter topics.
 - **AI support with permission boundaries**: A tool whitelist handles read-only queries. Refund requests, cancellations, and dispute requests are drafted before user confirmation and checked for order ownership. Administrator advice remains a draft.
 - **Pricing and marketing**: Weekend, holiday, multi-night, and advance-booking rules support multiple scopes and execution priorities. Coupons support claiming, redemption, and batch issuance; orders retain price snapshots.
 - **Search and recommendations**: Elasticsearch provides keyword, filtered, and geographic search. Profiles from orders, favorites, and browsing support trending, personalized, location-based, and similar-property recommendations.
@@ -65,7 +65,7 @@ Guests and hosts share `homestay-front`; administrators use `homestay-admin`. Bo
 |---|---|
 | Orders and payments | [Order lifecycle](docs/diagrams/order-lifecycle.png) · [Booking transaction](docs/diagrams/booking-sequence.png) · [Payment callbacks](docs/diagrams/payment-sequence.png) |
 | Concurrency and consistency | [Date locks and transactions](docs/diagrams/booking-concurrency.png) · [Consistency and compensation](docs/diagrams/transaction-consistency.png) |
-| RabbitMQ | [Timeouts](docs/diagrams/mq-order-timeout.png) · [Batch coupons](docs/diagrams/mq-coupon-batch.png) · [Notifications](docs/diagrams/mq-notification.png) |
+| Kafka | [Order timeouts, batch coupons, and notifications](docs/KAFKA.md) |
 | AI support | [Orchestration and confirmation](docs/diagrams/agent-workflow.png) · [Permission boundaries](docs/diagrams/agent-control-boundaries.png) |
 | Pricing and recommendations | [Pricing flow](docs/diagrams/pricing-flow.png) · [Pricing rules](docs/diagrams/pricing-rules.png) · [Search and recommendations](docs/diagrams/search-recommendation.png) |
 | Data model | [Booking and payment entities](docs/diagrams/er-booking.png) · [Coupon entities](docs/diagrams/er-coupons.png) |
@@ -90,7 +90,7 @@ Visitors can browse public listings. See the [feature documentation](obsidian-va
 |---|---|
 | Both frontends | Vue 3, TypeScript, Vite, Vue Router, Pinia, Element Plus, Axios, ECharts |
 | Backend | Java 17, Spring Boot 3.2.12, Spring Security / JWT, Spring Data JPA, MapStruct |
-| Data and messaging | MySQL 8, Redis / Redisson, Elasticsearch / IK, RabbitMQ, Flyway |
+| Data and messaging | MySQL 8, Redis / Redisson, Elasticsearch / IK, Kafka, Flyway |
 | Integrations | Alipay sandbox, AMap, OpenAI-compatible LLM API, SMTP, WebSocket / STOMP |
 | Engineering and monitoring | Maven, npm, Docker Compose, GitHub Actions, Actuator, Micrometer, Prometheus, Grafana |
 
@@ -132,7 +132,7 @@ The login page and the top of the home page show one-click "try as guest / host"
 
 ### Local Development
 
-For local development, prepare Java 17, Maven, Node.js 20, MySQL 8, Redis, and Elasticsearch with the IK plugin. Start RabbitMQ to demonstrate the three messaging scenarios. See the [installation guide](docs/INSTALL.md#english-version) for infrastructure setup and configuration.
+For local development, prepare Java 17, Maven, Node.js 20, MySQL 8, and Redis. Start Kafka to demonstrate messaging, and Elasticsearch with the IK plugin for Elasticsearch-backed search. See the [installation guide](docs/INSTALL.md#english-version) for setup.
 
 > Elasticsearch is disabled by default; the backend starts with JPA search. To enable ES, start ES with IK, set `ELASTICSEARCH_ENABLED=true`, and restart the backend, then rebuild the index via the admin-only `POST /api/admin/search/index/rebuild` endpoint. Compose profiles `search` and `monitoring` control optional ES and monitoring services. Docker entry ports are shown in the [deployment diagram](docs/diagrams/deployment-apps.png).
 

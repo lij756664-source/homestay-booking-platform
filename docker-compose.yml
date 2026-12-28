@@ -2,7 +2,7 @@
 # homestay3 全套部署（生产形态）
 # 用法：cp .env.example .env（填真实值）→ docker compose up -d --build
 # 默认不启动 ES/监控；按需启用 search / monitoring profiles（见 docs/INSTALL.md）
-# 端口：后端 8081 ｜ 前端 8088 ｜ 管理端 8089 ｜ ES 9200 ｜ MQ 5672/15672 ｜ 监控 9090/3000
+# 端口：后端 8081 ｜ 前端 8088 ｜ 管理端 8089 ｜ ES 9200 ｜ Kafka 9092 ｜ 监控 9090/3000
 # 说明：8080 常被本机 Dify 占用，前端/管理端避免使用
 # ============================================
 
@@ -54,15 +54,33 @@ services:
       timeout: 5s
       retries: 12
 
-  rabbitmq:
-    image: rabbitmq:3.13-management
-    container_name: homestay-rabbitmq
+  kafka:
+    image: apache/kafka:3.9.1
     environment:
-      - RABBITMQ_DEFAULT_USER=${RABBITMQ_USER:-homestay}
-      - RABBITMQ_DEFAULT_PASS=${RABBITMQ_PASSWORD:-homestay123}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:29093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx256m
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
     ports:
-      - "5672:5672"
-      - "15672:15672"
+      - "127.0.0.1:9092:9092"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:29092", "--list"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
 
   # ---------- 应用 ----------
   backend:
@@ -82,8 +100,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_started
-      rabbitmq:
-        condition: service_started
+      kafka:
+        condition: service_healthy
 
   front:
     build: ./homestay-front
@@ -131,3 +149,4 @@ volumes:
   es-data:
   mysql-data:
   redis-data:
+  kafka-data:
